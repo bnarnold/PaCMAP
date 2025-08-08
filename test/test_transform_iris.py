@@ -1,6 +1,6 @@
-'''
+"""
 A script that tests the transform feature of pacmap
-'''
+"""
 
 import pacmap
 import numpy as np
@@ -16,11 +16,11 @@ def iris_data():
     return iris["data"], iris["target"]
 
 
-def test_iris_transform_with_tree(iris_data):
-    """Test PaCMAP transform functionality with save_tree=True."""
+def test_iris_transform_with_index(iris_data):
+    """Test PaCMAP transform functionality with save_index=True."""
     iris, label = iris_data
 
-    reducer = pacmap.PaCMAP(save_tree=True, verbose=True)
+    reducer = pacmap.PaCMAP(save_index=True, verbose=True)
     embedding = reducer.fit_transform(iris)
     embedding_extra = reducer.transform(iris)
 
@@ -33,27 +33,27 @@ def test_iris_transform_with_tree(iris_data):
     embeddings = [embedding, embedding_extra, embedding_combined]
     y = np.concatenate((label, label))
     labelset = [label, label, y]
-    titles = [f'basis', f'extend', f'full']
-    generate_combined_figure(embeddings, labelset, titles, f'test_iris_transform_tree')
+    titles = [f"basis", f"extend", f"full"]
+    generate_combined_figure(embeddings, labelset, titles, f"test_iris_transform_index")
 
     # Test pair relationships
     for i in range(10):
-        xp0 = reducer.pair_XP[i*100][0]
-        xp1 = reducer.pair_XP[i*100][1]
-        dist = np.linalg.norm(iris[xp0-len(iris)] - iris[xp1])
+        xp0 = reducer.pair_XP[i * 100][0]
+        xp1 = reducer.pair_XP[i * 100][1]
+        dist = np.linalg.norm(iris[xp0 - len(iris)] - iris[xp1])
         print(y[xp0], y[xp1], dist)
     for i in range(10):
-        xp0 = reducer.pair_neighbors[i*100][0]
-        xp1 = reducer.pair_neighbors[i*100][1]
+        xp0 = reducer.pair_neighbors[i * 100][0]
+        xp1 = reducer.pair_neighbors[i * 100][1]
         dist = np.linalg.norm(iris[xp0] - iris[xp1])
         print(y[xp0], y[xp1], dist)
 
 
-def test_iris_transform_without_tree(iris_data):
-    """Test PaCMAP transform functionality with save_tree=False."""
+def test_iris_transform_without_index(iris_data):
+    """Test PaCMAP transform functionality with save_index=False."""
     iris, label = iris_data
 
-    reducer = pacmap.PaCMAP(save_tree=False, verbose=True)
+    reducer = pacmap.PaCMAP(save_index=False, verbose=True)
     embedding = reducer.fit_transform(iris)
     embedding_extra = reducer.transform(iris, basis=iris)
 
@@ -66,18 +66,18 @@ def test_iris_transform_without_tree(iris_data):
     embeddings = [embedding, embedding_extra, embedding_combined]
     y = np.concatenate((label, label))
     labelset = [label, label, y]
-    titles = [f'basis', f'extend', f'full']
-    generate_combined_figure(embeddings, labelset, titles, f'test_iris_transform')
+    titles = [f"basis", f"extend", f"full"]
+    generate_combined_figure(embeddings, labelset, titles, f"test_iris_transform")
 
     # Test pair relationships
     for i in range(10):
-        xp0 = reducer.pair_XP[i*100][0]
-        xp1 = reducer.pair_XP[i*100][1]
-        dist = np.linalg.norm(iris[xp0-len(iris)] - iris[xp1])
+        xp0 = reducer.pair_XP[i * 100][0]
+        xp1 = reducer.pair_XP[i * 100][1]
+        dist = np.linalg.norm(iris[xp0 - len(iris)] - iris[xp1])
         print(y[xp0], y[xp1], dist)
     for i in range(10):
-        xp0 = reducer.pair_neighbors[i*100][0]
-        xp1 = reducer.pair_neighbors[i*100][1]
+        xp0 = reducer.pair_neighbors[i * 100][0]
+        xp1 = reducer.pair_neighbors[i * 100][1]
         dist = np.linalg.norm(iris[xp0] - iris[xp1])
         print(y[xp0], y[xp1], dist)
 
