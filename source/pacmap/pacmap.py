@@ -440,6 +440,7 @@ def generate_extra_pair_basis(
     X,
     n_neighbors,
     index,
+    index_type,
     distance="euclidean",
     verbose=True,
 ):
@@ -456,12 +457,11 @@ def generate_extra_pair_basis(
         assert dimp == dim, (
             "The dimension of the original dataset is different from the new one's."
         )
-        assert distance == "euclidean", "Only support Euclidean distance for now"
-        new_index = faiss.index_factory(
-            dim, "IVF32,Flat"
-        )  # TODO let the user pick the index specifics
+        metric = {"euclidean": faiss.METRIC_L2, "manhattan": faiss.METRIC_L1}[distance]
+        new_index = faiss.index_factory(dim, index_type, metric)
         if _RANDOM_STATE is not None:
-            new_index.cp.seed = _RANDOM_STATE
+            if hasattr(new_index, "cp"):
+                new_index.cp.seed = _RANDOM_STATE
             # new_index.pq.cp.seed = _RANDOM_STATE TODO fix other seeds
         new_index.train(basis)
         new_index.add(basis)
@@ -485,7 +485,9 @@ def generate_extra_pair_basis(
     return pair_neighbors
 
 
-def generate_pair(X, n_neighbors, n_MN, n_FP, distance="euclidean", verbose=True):
+def generate_pair(
+    X, n_neighbors, n_MN, n_FP, index_type, distance="euclidean", verbose=True
+):
     """Generate pairs for the dataset."""
     n, dim = X.shape
     # sample more neighbors than needed
@@ -508,11 +510,11 @@ def generate_pair(X, n_neighbors, n_MN, n_FP, distance="euclidean", verbose=True
             " requested. n_MN will be reduced."
         )
     n_MN = min(n_MN, n - 1)
-    index = faiss.index_factory(
-        dim, "IVF32,Flat"
-    )  # TODO let the user pick the index specifics
+    metric = {"euclidean": faiss.METRIC_L2, "manhattan": faiss.METRIC_L1}[distance]
+    index = faiss.index_factory(dim, index_type, metric)
     if _RANDOM_STATE is not None:
-        index.cp.seed = _RANDOM_STATE
+        if hasattr(index, "cp"):
+            index.cp.seed = _RANDOM_STATE
         # index.pq.cp.seed = _RANDOM_STATE
     index.train(X)
     index.add(X)
@@ -851,6 +853,7 @@ class PaCMAP(BaseEstimator):
         pair_neighbors=None,
         pair_MN=None,
         pair_FP=None,
+        index_type="Flat",
         distance="euclidean",
         lr=1.0,
         num_iters=(100, 100, 250),
@@ -882,6 +885,7 @@ class PaCMAP(BaseEstimator):
         self.pair_neighbors = pair_neighbors
         self.pair_MN = pair_MN
         self.pair_FP = pair_FP
+        self.index_type = index_type
         self.distance = distance
         self.lr = lr
         self.num_iters = (
@@ -1139,7 +1143,13 @@ class PaCMAP(BaseEstimator):
             )
         # Sample pairs
         self.pair_XP = generate_extra_pair_basis(
-            basis, X, self.n_neighbors, self.index, self.distance, self.verbose
+            basis,
+            X,
+            self.n_neighbors,
+            self.index,
+            self.index_type,
+            self.distance,
+            self.verbose,
         )
         # Initialize and Optimize the embedding
         Y, intermediate_states = pacmap_fit(
@@ -1181,7 +1191,13 @@ class PaCMAP(BaseEstimator):
         print_verbose("Finding pairs", self.verbose)
         if self.pair_neighbors is None:
             self.pair_neighbors, self.pair_MN, self.pair_FP, self.index = generate_pair(
-                X, self.n_neighbors, self.n_MN, self.n_FP, self.distance, self.verbose
+                X,
+                self.n_neighbors,
+                self.n_MN,
+                self.n_FP,
+                self.index_type,
+                self.distance,
+                self.verbose,
             )
             print_verbose("Pairs sampled successfully.", self.verbose)
         elif self.pair_MN is None and self.pair_FP is None:
@@ -1529,6 +1545,7 @@ class LocalMAP(PaCMAP):
         pair_neighbors=None,
         pair_MN=None,
         pair_FP=None,
+        index_type="Flat",
         distance="euclidean",
         lr=1.0,
         num_iters=(100, 100, 250),
@@ -1562,6 +1579,7 @@ class LocalMAP(PaCMAP):
             pair_neighbors,
             pair_MN,
             pair_FP,
+            index_type,
             distance,
             lr,
             num_iters,
